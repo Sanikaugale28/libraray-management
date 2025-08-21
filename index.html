@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Management System</title>
+  <style>
+    /* Background with overlay */
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      background: url("https://images.unsplash.com/photo-1524995997946-a1c2e315a42f") no-repeat center center/cover;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    header {
+      width: 100%;
+      padding: 1rem;
+      text-align: center;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 2.5rem;
+      letter-spacing: 2px;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 950px;
+      margin: 30px auto;
+    }
+
+    /* Glassmorphism card */
+    .card {
+      background: rgba(255,255,255,0.1);
+      border-radius: 15px;
+      padding: 25px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      transition: transform 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    h2 {
+      margin-bottom: 15px;
+      font-size: 1.5rem;
+      border-left: 4px solid #00d4ff;
+      padding-left: 10px;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 10px;
+      outline: none;
+      font-size: 1rem;
+      transition: 0.3s;
+    }
+
+    input, select {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+
+    input::placeholder {
+      color: #ddd;
+    }
+
+    button {
+      background: linear-gradient(135deg, #00d4ff, #0072ff);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(0, 114, 255, 0.4);
+    }
+
+    button:hover {
+      background: linear-gradient(135deg, #0072ff, #00d4ff);
+      transform: scale(1.05);
+    }
+
+    .hidden { display: none; }
+
+    .book {
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding: 10px 0;
+    }
+
+    .book button {
+      margin-top: 5px;
+      padding: 8px 15px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #ff416c, #ff4b2b);
+      box-shadow: 0 4px 10px rgba(255,65,108,0.4);
+    }
+
+    .notification {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 12px;
+      border-radius: 10px;
+      margin: 8px 0;
+      color: #ffeb3b;
+      font-weight: bold;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+    }
+
+    ul li {
+      margin: 6px 0;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📚 Library Management System</h1>
+  </header>
+
+  <div class="container">
+    <!-- Login/Register -->
+    <div id="auth-card" class="card">
+      <h2>🔐 Login / Register</h2>
+      <input type="text" id="username" placeholder="Enter your username">
+      <select id="role">
+        <option value="member">Member</option>
+        <option value="librarian">Librarian</option>
+        <option value="admin">Admin</option>
+      </select>
+      <button onclick="login()">Login / Register</button>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="hidden">
+      <div class="card">
+        <h2>👤 Welcome, <span id="user-name"></span> (<span id="user-role"></span>)</h2>
+        <button onclick="logout()">🚪 Logout</button>
+      </div>
+
+      <!-- Notifications -->
+      <div class="card">
+        <h2>🔔 Notifications</h2>
+        <div id="notifications"></div>
+      </div>
+
+      <!-- Book Search -->
+      <div class="card">
+        <h2>📖 Search Books</h2>
+        <input type="text" id="search" placeholder="Search by title or author" oninput="searchBooks()">
+        <div id="book-list"></div>
+      </div>
+
+      <!-- Profile -->
+      <div class="card">
+        <h2>📜 Borrowing History & Fines</h2>
+        <ul id="history"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const books = [
+      {id:1, title:"The Great Gatsby", author:"F. Scott Fitzgerald", available:true},
+      {id:2, title:"1984", author:"George Orwell", available:true},
+      {id:3, title:"To Kill a Mockingbird", author:"Harper Lee", available:true},
+      {id:4, title:"The Alchemist", author:"Paulo Coelho", available:true}
+    ];
+
+    let currentUser = null;
+    let users = JSON.parse(localStorage.getItem("users")) || {};
+
+    function login(){
+      const username = document.getElementById("username").value;
+      const role = document.getElementById("role").value;
+
+      if(!username) return alert("Enter username!");
+
+      if(!users[username]) users[username] = { role, history: [] };
+
+      currentUser = { username, role };
+      localStorage.setItem("users", JSON.stringify(users));
+
+      document.getElementById("auth-card").classList.add("hidden");
+      document.getElementById("dashboard").classList.remove("hidden");
+      document.getElementById("user-name").innerText = username;
+      document.getElementById("user-role").innerText = role;
+      loadBooks();
+      loadHistory();
+      showNotifications();
+    }
+
+    function logout(){
+      currentUser = null;
+      document.getElementById("auth-card").classList.remove("hidden");
+      document.getElementById("dashboard").classList.add("hidden");
+    }
+
+    function loadBooks(){
+      const list = document.getElementById("book-list");
+      list.innerHTML = "";
+      books.forEach(b=>{
+        const div = document.createElement("div");
+        div.className="book";
+        div.innerHTML = `<b>${b.title}</b> by ${b.author} 
+          - ${b.available ? "<span style='color:#4caf50'>Available</span>" : "<span style='color:#f44336'>Borrowed</span>"}
+          ${b.available ? `<button onclick="borrowBook(${b.id})">Borrow</button>` : ""}
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    function searchBooks(){
+      const query = document.getElementById("search").value.toLowerCase();
+      document.getElementById("book-list").innerHTML = "";
+      books.filter(b => b.title.toLowerCase().includes(query) || b.author.toLowerCase().includes(query))
+           .forEach(b=>{
+             const div = document.createElement("div");
+             div.className="book";
+             div.innerHTML = `<b>${b.title}</b> by ${b.author} 
+               - ${b.available ? "<span style='color:#4caf50'>Available</span>" : "<span style='color:#f44336'>Borrowed</span>"}
+               ${b.available ? `<button onclick="borrowBook(${b.id})">Borrow</button>` : ""}
+             `;
+             document.getElementById("book-list").appendChild(div);
+           });
+    }
+
+    function borrowBook(id){
+      const book = books.find(b=>b.id===id);
+      if(!book.available) return alert("Not available!");
+      book.available = false;
+
+      let dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 7); 
+
+      users[currentUser.username].history.push({
+        title:book.title, 
+        date:new Date().toLocaleDateString(),
+        due: dueDate.toLocaleDateString(),
+        returned: false
+      });
+
+      localStorage.setItem("users", JSON.stringify(users));
+      loadBooks();
+      loadHistory();
+      alert("Book borrowed successfully!");
+    }
+
+    function loadHistory(){
+      const historyList = document.getElementById("history");
+      historyList.innerHTML="";
+      users[currentUser.username].history.forEach((h, index)=>{
+        let dueDate = new Date(h.due);
+        let today = new Date();
+        let fine = 0;
+        if(today > dueDate && !h.returned){
+          let daysLate = Math.floor((today - dueDate)/(1000*60*60*24));
+          fine = daysLate * 10; 
+        }
+
+        const li = document.createElement("li");
+        li.innerHTML = `${h.title} (Borrowed: ${h.date}, Due: ${h.due}) 
+                        ${h.returned ? "✅ Returned" : ""}
+                        ${fine>0 ? `<b style="color:#ff4b2b"> Fine: ₹${fine}</b>` : ""} 
+                        ${!h.returned ? `<button onclick="returnBook(${index})">Return</button>` : ""}`;
+        historyList.appendChild(li);
+      });
+    }
+
+    function returnBook(index){
+      users[currentUser.username].history[index].returned = true;
+      localStorage.setItem("users", JSON.stringify(users));
+      loadBooks();
+      loadHistory();
+    }
+
+    function showNotifications(){
+      const notiBox = document.getElementById("notifications");
+      notiBox.innerHTML = "";
+
+      const newBook = books[books.length-1];
+      notiBox.innerHTML += `<div class="notification">📢 New Arrival: ${newBook.title} by ${newBook.author}</div>`;
+
+      let history = users[currentUser.username].history;
+      history.forEach(h=>{
+        let dueDate = new Date(h.due);
+        let today = new Date();
+        let diff = Math.floor((dueDate - today)/(1000*60*60*24));
+        if(!h.returned && diff <= 2 && diff >= 0){
+          notiBox.innerHTML += `<div class="notification">⚠️ Reminder: "${h.title}" is due in ${diff} days!</div>`;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
